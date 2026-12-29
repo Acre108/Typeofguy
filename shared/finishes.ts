@@ -5,6 +5,9 @@ import { GARMENT_FINISH_SLOTS } from './clothing';
 export const MATERIAL_PALETTE_SIZE = {
   planks: 3, tile: 3, hex: 3, terrazzo: 2, checker: 2, plaster: 2,
   logs: 3, tartan: 3, stripes: 2, fern: 2,
+  // Office & Workshop finishes (shared/furniture/officeMaterials.ts).
+  lvt: 3, safety: 3, 'carpet-tiles': 3, emulsion: 2, matting: 2, tarmac: 3, 'block-paving': 3,
+  'wet-tiles': 3, concrete: 3,
 } as const;
 
 export interface FinishDef {

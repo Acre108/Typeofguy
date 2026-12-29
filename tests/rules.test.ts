@@ -39,7 +39,7 @@ test('catalogue is complete and consistent', () => {
   for (const id of STARTER_MATERIALS) assert.ok(Object.hasOwn(MATERIALS, id), `Unknown starter material: ${id}`);
   for (const d of [...FURNITURE_LIST, ...MATERIALS_LIST]) {
     // Fixtures (benches, lamp posts, shopfronts) belong to no shop section on purpose.
-    const known = 'parts' in d ? d.theme === 'fixtures' || FURNITURE_SECTIONS.some((section) => section.id === d.theme) : Object.hasOwn(THEME_BY_ID, d.theme);
+    const known = ('parts' in d && d.theme === 'fixtures') || FURNITURE_SECTIONS.some((section) => section.id === d.theme);
     assert.ok(known, `${d.id}: unknown theme ${d.theme}`);
     if (d.source?.type === 'persona') {
       assert.ok(PERSONA_BY_ID[d.source.id]?.outcomes[d.source.outcome], d.id + ': unknown personality outcome');

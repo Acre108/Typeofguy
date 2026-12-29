@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { FURNITURE } from '../../../shared/catalogue';
 import { PETS } from '../../../shared/pets';
 import { petModel } from './pets';
-import { buildUmbrella } from './avatar';
-import { UMBRELLAS } from '../../../shared/clothing';
+import { AvatarModel, buildUmbrella } from './avatar';
+import { randomLook } from '../../../shared/avatar';
+import { DEFAULT_OUTFIT, GARMENTS, UMBRELLAS } from '../../../shared/clothing';
 import { buildFurniture } from './models';
 import { styleKey } from './style';
 import { materialCanvas } from './textures';
@@ -38,8 +39,11 @@ function render(id: string, quarter?: number): string {
   const def = FURNITURE[id];
   // Umbrellas share the furniture thumbnails: an open one, shaft and all.
   const umbrella = UMBRELLAS.find((g) => g.id === id);
-  if (!def && !PETS.has(id) && !umbrella) return '';
-  const model = umbrella ? buildUmbrella(umbrella).root : PETS.has(id) ? petModel(id) : buildFurniture(def, { noHalo: true });
+  // Any other garment is shown worn.
+  const garment = umbrella ? undefined : GARMENTS.find((g) => g.id === id);
+  if (!def && !PETS.has(id) && !umbrella && !garment) return '';
+  const wearer = garment && new AvatarModel({ ...randomLook(0.3), ...DEFAULT_OUTFIT, [garment.slot]: id });
+  const model = wearer ? wearer.root : umbrella ? buildUmbrella(umbrella).root : PETS.has(id) ? petModel(id) : buildFurniture(def, { noHalo: true });
   if (def?.kind === 'wall') model.rotation.y = -Math.PI / 5;
   // Seen from the side, a little from above and tipped, so the canopy and the handle both show.
   if (umbrella) model.rotation.set(0.15, 0, -0.3);
@@ -49,7 +53,7 @@ function render(id: string, quarter?: number): string {
   const centre = box.getCenter(new THREE.Vector3());
   const r = Math.max(size.x, size.y, size.z) * 0.72 + 0.05;
   camera.left = -r; camera.right = r; camera.top = r; camera.bottom = -r;
-  const dir = def?.kind === 'wall' ? new THREE.Vector3(0.2, 0.25, 1) : umbrella ? new THREE.Vector3(0.3, 0.45, 1) : new THREE.Vector3(1, 0.85, 1);
+  const dir = def?.kind === 'wall' ? new THREE.Vector3(0.2, 0.25, 1) : umbrella || wearer ? new THREE.Vector3(0.3, 0.45, 1) : new THREE.Vector3(1, 0.85, 1);
   if (quarter !== undefined) dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), quarter * Math.PI / 2);
   camera.position.copy(centre).addScaledVector(dir.normalize(), 20);
   camera.lookAt(centre);
@@ -59,6 +63,7 @@ function render(id: string, quarter?: number): string {
   renderer!.render(scene, camera);
   const url = renderer!.domElement.toDataURL('image/png');
   scene.remove(model);
+  wearer?.dispose();
   return url;
 }
 
@@ -91,7 +96,7 @@ export function thumbnail(id: string, signal?: AbortSignal, kind: 'material' | '
 
 /** Fill an <img> with an item thumbnail as soon as it's ready. */
 export function thumbInto(img: HTMLImageElement, id: string, signal?: AbortSignal, kind: 'material' | 'furniture' = 'furniture') {
-  if (kind === 'furniture') img.alt = FURNITURE[id]?.name ?? PETS.get(id)?.name ?? UMBRELLAS.find((g) => g.id === id)?.name ?? id;
+  if (kind === 'furniture') img.alt = FURNITURE[id]?.name ?? PETS.get(id)?.name ?? GARMENTS.find((g) => g.id === id)?.name ?? id;
   thumbnail(id, signal, kind).then((url) => {
     if (!url || signal?.aborted) return;
     img.src = url;

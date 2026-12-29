@@ -62,12 +62,35 @@ export const SHOPS = [
   shop('market-clock', 'Market Clock', 'willow-lane', 21, { item: ['brass-lantern', 'globe-lamp', 'wall-sconce'] }),
   shop('clay-and-kiln', 'Clay & Kiln', 'willow-lane', 35, { item: ['tulip-vase', 'terrazzo-plinth'], material: ['terracotta-tile'] }),
   shop('jhana-home-stores', 'Post Office & Home Stores', 'chapel-lane', 8, {
-    item: ['plaid-armchair', 'quilted-bed', 'knit-rug', 'pinboard'], material: ['tartan-paper', 'sandstone-tile', 'sage-limewash'],
+    item: ['plaid-armchair', 'quilted-bed', 'knit-rug', 'pinboard',
+      'duty-workstation', 'duty-laptop-station', 'duty-printer', 'site-lounge-sofa', 'task-chair',
+      'briefing-table', 'incident-whiteboard', 'incident-screen', 'water-cooler', 'tea-point',
+      'recycling-bins', 'confidential-waste', 'office-shredder', 'box-file-shelving', 'waiting-chairs',
+      'reception-counter', 'filing-cabinet', 'district-map', 'notice-board', 'office-clock',
+    ],
+    material: ['tartan-paper', 'sandstone-tile', 'sage-limewash'],
   }),
-  shop('bridge-stores', 'Bridge Stores', 'mill-lane', 8, { item: ['log-stool', 'stump-table', 'spindle-chair'] }),
-  shop('gwern-mill', 'Gwern Mill', 'mill-lane', 29, { material: ['log-wall', 'driftwood-boards'] }),
+  shop('bridge-stores', 'Bridge Stores', 'mill-lane', 8, {
+    item: ['log-stool', 'stump-table', 'spindle-chair',
+      'garage-workbench', 'tool-chest', 'stores-racking', 'kit-shelving', 'staff-lockers',
+      'locker-bench', 'boot-rack', 'kit-hooks', 'sign-out-board', 'radio-charger',
+      'charging-locker', 'spill-kit', 'traffic-cones', 'first-aid-box', 'fire-point',
+      'fire-alarm-call-point', 'fire-exit-sign',
+    ],
+  }),
+  shop('gwern-mill', 'Gwern Mill', 'mill-lane', 29, {
+    material: ['log-wall', 'driftwood-boards',
+      'site-emulsion', 'site-grey-oak-lvt', 'site-warm-oak-lvt', 'site-corridor-carpet', 'site-office-carpet',
+      'site-suite-carpet', 'site-barrier-mat', 'site-tarmac', 'site-block-paving', 'site-garage-concrete',
+    ],
+  }),
   shop('sunday-studio', 'Sunday Studio', 'quay-market', 2, { item: ['pill-sofa', 'oval-table', 'squiggle-rug', 'abstract-print'] }),
-  shop('quay-fittings', 'Quay Fittings', 'quay-market', 9, { item: ['bath-tub', 'bath-toilet', 'bath-basin'] }),
+  shop('quay-fittings', 'Quay Fittings', 'quay-market', 9, {
+    item: ['bath-tub', 'bath-toilet', 'bath-basin',
+      'office-shower', 'wash-basins', 'towel-rail', 'laundry-hamper', 'panel-radiator',
+    ],
+    material: ['site-safety-vinyl', 'site-lobby-vinyl', 'site-wet-room-tiles'],
+  }),
   shop('harbour-pets', 'Harbour Pets', 'quay-market', 16, { pet: ['clover-rabbit'] }),
   shop('sea-glass', 'Sea Glass & Chandlery', 'stoa-promenade', 3, {
     item: ['deckchair', 'driftwood-bench', 'hut-dresser', 'shell-lamp', 'rope-rug', 'sandcastle', 'lifebuoy'],
@@ -75,7 +98,7 @@ export const SHOPS = [
   }),
   shop('promenade-outfitters', 'Promenade Outfitters', 'stoa-promenade', 11, {
     item: ['rain-chain', 'snow-globe', 'balcony-parasol', 'sun-catcher'],
-    garment: ['puddle-jumper', 'paper-parasol', 'starry-night'],
+    garment: ['puddle-jumper', 'paper-parasol', 'starry-night', 'hi-vis-vest'],
   }),
 ];
 

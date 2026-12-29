@@ -247,6 +247,21 @@ test('umbrellas sell in the Weather shop only in their seasons, once each', () =
   }
 });
 
+test('clothes sold in shops are locked until bought, then wearable and kept', () => {
+  const sold = GARMENTS.filter(g => g.slot !== 'umbrella' && shopSource(g));
+  assert.ok(sold.length, 'some garment besides umbrellas is sold');
+  for (const g of sold) {
+    const sale = shopSource(g)!;
+    const u = testUser(sale.shop);
+    const look = { ...u.avatar, [g.slot]: g.id };
+    assert.ok(validLook(look) && !ownsLook(look, u.wardrobe ?? []), `${g.id}: locked until bought`);
+    assert.equal(buy(u, g.id, 'garment', sale.seasons[0]), null, g.id);
+    assert.equal(u.tokens, 0, 'its price is charged');
+    settleRewards(u);
+    assert.ok(ownsLook(look, u.wardrobe ?? []), `${g.id}: kept after rewards settle`);
+  }
+});
+
 test('Which Season? umbrellas follow the latest result, and a lost one goes back to the default', () => {
   const quiz = PERSONA_BY_ID.season;
   const answers = (outcome: string) => quiz.questions.map(q => q.options.findIndex(o => o.s[outcome]));

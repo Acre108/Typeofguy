@@ -14,7 +14,7 @@ import { openQuiz } from '../games/quiz';
 import { openPersona } from '../games/persona';
 import { daysUntil, outcomeLabel, PERSONA_BY_ID, PERSONA_FIRST_REWARD, PERSONA_QUIZZES, personaRetakeAt } from '../../../shared/personality';
 import { isNewCard, personaStatus, retakeReopened, sortPersonaIds } from '../../../shared/play';
-import { GARMENTS, personaSource, prizeGarments, shopSource, UMBRELLAS } from '../../../shared/clothing';
+import { GARMENTS, personaSource, prizeGarments, shopSource } from '../../../shared/clothing';
 import { FINISH_LIST } from '../../../shared/finishes';
 import { currentAlerts, knowledgeQuizzes } from './playAlerts';
 import { net } from '../net';
@@ -254,7 +254,7 @@ export function openCatalogue(tab: FurnitureSectionId | 'pets' | 'materials' = '
         const owned = p.materials.includes(mat.id);
         return h('div', { class: `shop-card ${owned ? 'owned' : ''}` },
           h('img', { class: 'swatch big', dataset: { material: mat.id }, alt: '' }),
-          h('b', null, mat.name), h('small', { class: 'muted-text' }, `${mat.surface === 'floor' ? 'Floor' : 'Wall'} · ${THEMES.find((t) => t.id === mat.theme)!.name}`),
+          h('b', null, mat.name), h('small', { class: 'muted-text' }, `${mat.surface === 'floor' ? 'Floor' : 'Wall'} · ${FURNITURE_SECTIONS.find((t) => t.id === mat.theme)!.name}`),
           owned ? h('span', { class: 'chip small friend' }, 'Owned') : null,
           mat.price === null ? (!owned && h('span', { class: 'chip small earn' }, mat.source?.label ?? 'Earned'))
             : mat.price > 0 || !owned ? findStock({ id: mat.id, kind: 'material' }, mat.price, m.close) : null);
@@ -318,17 +318,19 @@ export function openCatalogue(tab: FurnitureSectionId | 'pets' | 'materials' = '
             h('span', { class: `chip small earn ${owned ? 'got' : ''}` },
               owned ? 'Collected' : `Get ${outcomeLabel(quizId, outcome)} in ${PERSONA_BY_ID[quizId].title}`));
         })),
-        // Umbrellas sold here go straight into the wardrobe.
+        // Garments sold here go straight into the wardrobe: umbrellas on the Weather shelf, the rest with workwear.
         section.id === 'weather' && h('h3', null, 'Umbrellas'),
-        section.id === 'weather' && h('div', { class: 'grid shop-grid' }, ...UMBRELLAS.flatMap((g) => {
+        section.id === 'office' && h('h3', null, 'Workwear'),
+        (section.id === 'weather' || section.id === 'office') && h('div', { class: 'grid shop-grid' }, ...GARMENTS.flatMap((g) => {
           const sale = shopSource(g);
-          if (!sale) return [];
+          if (!sale || (g.slot === 'umbrella') !== (section.id === 'weather')) return [];
+          const desc = 'desc' in g ? g.desc : '';
           const owned = (p.wardrobe ?? []).includes(g.id);
           const action = findStock({ id: g.id, kind: 'garment' }, sale.shop, m.close,
             inSeason(sale, season) ? undefined : nextSeasonLabel(sale, season));
-          return [h('div', { class: `shop-card ${owned ? 'collected' : ''}`, title: g.desc },
-            catalogueThumb(g.id), h('b', null, g.name), h('small', { class: 'muted-text desc' }, g.desc),
-            h('small', { class: 'muted-text' }, owned ? 'Owned · wear it in Your look' : 'Umbrella · wear it in Your look'), action)];
+          return [h('div', { class: `shop-card ${owned ? 'collected' : ''}`, title: desc },
+            catalogueThumb(g.id), h('b', null, g.name), h('small', { class: 'muted-text desc' }, desc),
+            h('small', { class: 'muted-text' }, owned ? 'Owned · wear it in Your look' : `${g.slot === 'umbrella' ? 'Umbrella' : 'Clothing'} · wear it in Your look`), action)];
         })));
     }
     if (active === 'werewolf' && previewId) body.replaceChildren(content);

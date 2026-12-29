@@ -4,6 +4,7 @@ import { starSignGarments } from './starSignClothing';
 import { personaGarments } from './personaClothing';
 import type { Part } from './types';
 import { umbrellaGarments } from './umbrellas';
+import { workwearGarments } from './workwearClothing';
 import type { Season } from './weather';
 
 /** How a garment is unlocked. Every kind but 'free' carries a label explaining how to earn it. */
@@ -11,12 +12,12 @@ export type Availability =
   | 'free'
   /** A personality result: given with the result, taken back if a retake changes it. */
   | { quizId: string; outcome: string; label: string }
-  /** Bought with pebbles in the Weather shop, only in these seasons. Kept for good. */
+  /** Bought with pebbles in a shop (shared/shops.ts), only in these seasons. Kept for good. */
   | { shop: number; seasons: readonly Season[]; label: string }
   /** Won by a perfect trivia quiz or a minigame's top result. Kept for good. */
   | { prize: 'quiz' | 'minigame'; id: string; label: string };
 export type Garment = { id: string; name: string; availability: Availability } & (
-  | { slot: 'top'; recipe: 'tee' | 'hoodie' | 'stripe' | 'pinafore' }
+  | { slot: 'top'; recipe: 'tee' | 'hoodie' | 'stripe' | 'pinafore'; desc?: string }
   | { slot: 'bottom'; recipe: 'trousers' | 'shorts' | 'skirt' }
   | { slot: 'neck' | 'hat'; parts: readonly Part[] }
   | { slot: 'feet'; parts: readonly Part[] }
@@ -61,6 +62,7 @@ export const GARMENTS = [
   ...starSignGarments,
   ...personaGarments,
   ...umbrellaGarments,
+  ...workwearGarments,
 ] as const satisfies readonly Garment[];
 
 type Entry = typeof GARMENTS[number];

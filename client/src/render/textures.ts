@@ -85,6 +85,7 @@ const twoToneParts = new Set<PartTexture>([
   'gingham',
   'shell-inlay', 'rain-drops', 'fleece', 'crackle', 'ripples', 'feather', 'ember-gloss',
   'brushed-lines', 'sunburst', 'oak-grain', 'stallboard', 'street-map', 'stars',
+  'marker-board', 'notices', 'flood-map',
 ]);
 
 /** Greyscale textures get multiplied by the part colour; two-tone ones carry their own colour. */
@@ -243,6 +244,75 @@ function drawPart(kind: PartTexture, c: string, c2: string): HTMLCanvasElement {
       x.beginPath(); x.moveTo(15, 32); x.lineTo(45, 32); x.lineTo(78, 57); x.lineTo(108, 57); x.stroke();
       x.fillStyle = '#ce756b';
       for (const [px, py] of [[15, 32], [108, 57], [35, 100]]) { x.beginPath(); x.arc(px, py, 3.8, 0, Math.PI * 2); x.fill(); }
+      break;
+    }
+    case 'marker-board': {
+      // A whiteboard ruled into a log (time, action, owner) and written up in marker: c2 is the
+      // main pen, with black for the headings and red for what's urgent.
+      x.fillStyle = c; x.fillRect(0, 0, S, S);
+      x.strokeStyle = '#2a2a2a'; x.lineWidth = 1.6;
+      x.beginPath(); x.moveTo(8, 22); x.lineTo(120, 22); x.moveTo(30, 12); x.lineTo(30, 120); x.moveTo(92, 12); x.lineTo(92, 120); x.stroke();
+      x.lineCap = 'round';
+      const scrawl = (x0: number, y: number, len: number, colour: string) => {
+        x.strokeStyle = colour; x.lineWidth = 1.8; x.beginPath(); x.moveTo(x0, y);
+        for (let t = 0; t < len; t += 3) x.lineTo(x0 + t, y + Math.sin(t * 1.3 + y) * 1.4 + (r() - .5));
+        x.stroke();
+      };
+      for (const [x0, len] of [[10, 16], [36, 30], [96, 18]]) scrawl(x0, 16, len, '#2a2a2a');
+      for (let row = 0; row < 8; row++) {
+        const y = 32 + row * 11;
+        scrawl(10, y, 14, c2);
+        scrawl(36, y, 22 + r() * 30, row === 2 || row === 5 ? '#c0392b' : c2);
+        scrawl(96, y, 10 + r() * 14, c2);
+      }
+      x.strokeStyle = '#c0392b'; x.lineWidth = 2; x.strokeRect(34, 52, 54, 12);
+      break;
+    }
+    case 'flood-map': {
+      // A district map for flood planning: land (c), a river and its flood zones hatched in
+      // the water colour (c2), estates as grey blocks, the main roads, and red incident pins.
+      x.fillStyle = c; x.fillRect(0, 0, S, S);
+      const dark = shade(c, -.22), light = shade(c, .18);
+      x.fillStyle = dark;
+      for (let i = 0; i < 26; i++) {
+        const bx = r() * S, by = r() * S;
+        if (Math.abs(by - (64 + Math.sin(bx / 18) * 14)) < 18) continue;
+        x.fillRect(bx, by, 5 + r() * 8, 4 + r() * 6);
+      }
+      x.save();
+      x.beginPath();
+      x.moveTo(0, 38); for (let px = 0; px <= S; px += 8) x.lineTo(px, 44 + Math.sin(px / 18) * 14);
+      for (let px = S; px >= 0; px -= 8) x.lineTo(px, 86 + Math.sin(px / 18) * 14);
+      x.closePath();
+      x.globalAlpha = .28; x.fillStyle = c2; x.fill();
+      x.clip(); x.globalAlpha = .55; x.strokeStyle = c2; x.lineWidth = 1.2;
+      for (let t = -S; t < S * 2; t += 7) { x.beginPath(); x.moveTo(t, S); x.lineTo(t + S, 0); x.stroke(); }
+      x.restore();
+      x.strokeStyle = c2; x.lineWidth = 6; x.lineCap = 'round';
+      x.beginPath(); for (let px = -4; px <= S + 4; px += 4) x.lineTo(px, 64 + Math.sin(px / 18) * 14); x.stroke();
+      x.strokeStyle = light; x.lineWidth = 3;
+      for (const [ax, ay, bx, by] of [[0, 18, S, 30], [34, 0, 46, S], [96, 0, 82, S]]) { x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); }
+      x.fillStyle = '#c0392b';
+      for (const [px, py] of [[52, 70], [90, 58], [30, 96]]) { x.beginPath(); x.arc(px, py, 3, 0, Math.PI * 2); x.fill(); }
+      break;
+    }
+    case 'notices': {
+      // A cork board (c) with sheets pinned to it: c2 paper, a yellow and a blue one, each
+      // with lines of print and a coloured pin.
+      x.fillStyle = c; x.fillRect(0, 0, S, S);
+      chips(x, S, r, [shade(c, -.16), shade(c, .12)], 160, 0.8, 1.8);
+      const sheets: [number, number, number, number, string][] = [
+        [8, 10, 34, 46, c2], [48, 6, 30, 40, '#f3e27a'], [84, 12, 36, 48, c2],
+        [12, 66, 40, 52, '#cfe0ef'], [58, 54, 28, 36, c2], [92, 70, 30, 44, c2],
+      ];
+      const pins = ['#c0392b', '#2d5aa0', '#2f8a4c', '#e0a33a'];
+      sheets.forEach(([sx, sy, w, h, colour], i) => {
+        x.fillStyle = 'rgba(0,0,0,0.18)'; x.fillRect(sx + 2, sy + 2, w, h);
+        x.fillStyle = colour; x.fillRect(sx, sy, w, h);
+        x.fillStyle = '#7d7f80';
+        for (let ly = sy + 8; ly < sy + h - 4; ly += 5) x.fillRect(sx + 4, ly, (w - 8) * (ly === sy + 8 ? .6 : .7 + r() * .3), 1.4);
+        x.fillStyle = pins[i % pins.length]; x.beginPath(); x.arc(sx + w / 2, sy + 3, 2.4, 0, Math.PI * 2); x.fill();
+      });
       break;
     }
     case 'stars': {
@@ -646,6 +716,152 @@ export function materialCanvas(id: string): HTMLCanvasElement {
       };
       for (const [cx, cy, ang] of [[60, 110, -0.3], [190, 90, 0.35], [125, 230, 0.1], [250, 240, -0.2], [-5, 240, 0.2]]) sprig(cx, cy, ang, 80);
       noise(x, S, S, 600, r, 0.02);
+      break;
+    }
+    // ---- Modern British site finishes. A floor canvas is 2 × 2
+    // tiles, about 2 m square; a wall canvas is one unit.
+    case 'lvt': {
+      // Wood-effect vinyl planks: narrow, even, crisply bevelled, a printed grain that repeats.
+      const rows = 10, h = S / rows;
+      for (let j = 0; j < rows; j++) {
+        let px = -r() * 150;
+        while (px < S) {
+          const len = 120 + r() * 60;
+          x.fillStyle = [a, b, d][Math.floor(r() * 3)];
+          x.fillRect(px, j * h, len, h);
+          for (let k = 0; k < 3; k++) {
+            x.strokeStyle = `rgba(60,50,40,${0.05 + r() * 0.05})`; x.lineWidth = 1;
+            const y = j * h + 2 + r() * (h - 4);
+            x.beginPath(); x.moveTo(px, y); x.bezierCurveTo(px + len / 3, y + 1, px + len * 0.66, y - 1, px + len, y); x.stroke();
+          }
+          x.fillStyle = 'rgba(40,35,30,0.22)'; x.fillRect(px, j * h, 1.5, h);
+          px += len;
+        }
+        x.fillStyle = 'rgba(40,35,30,0.2)'; x.fillRect(0, j * h, S, 1.5);
+        x.fillStyle = 'rgba(255,255,255,0.1)'; x.fillRect(0, j * h + 1.5, S, 1);
+      }
+      break;
+    }
+    case 'safety': {
+      // Safety vinyl sheet: a flat colour full of fine light and dark flecks, welded seams.
+      x.fillStyle = a; x.fillRect(0, 0, S, S);
+      for (let i = 0; i < 2600; i++) {
+        x.fillStyle = r() < 0.55 ? b : d;
+        x.globalAlpha = 0.5 + r() * 0.4;
+        x.fillRect(r() * S, r() * S, 1 + r() * 1.5, 1 + r() * 1.5);
+      }
+      x.globalAlpha = 1;
+      x.fillStyle = shade(a, -0.1); x.fillRect(0, S / 2, S, 1);
+      noise(x, S, S, 700, r, 0.025);
+      break;
+    }
+    case 'carpet-tiles': {
+      // 500 mm loop-pile carpet tiles, laid quarter-turned so the pile direction alternates.
+      const n = 4, s = S / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const base = [a, b, d][(i * 3 + j * 5 + Math.floor(r() * 2)) % 3];
+        x.fillStyle = base; x.fillRect(i * s, j * s, s, s);
+        const across = (i + j) % 2 === 0;
+        x.strokeStyle = shade(base, -0.12); x.globalAlpha = 0.15; x.lineWidth = 1;
+        for (let k = 2; k < s; k += 3) {
+          x.beginPath();
+          if (across) { x.moveTo(i * s, j * s + k); x.lineTo(i * s + s, j * s + k); }
+          else { x.moveTo(i * s + k, j * s); x.lineTo(i * s + k, j * s + s); }
+          x.stroke();
+        }
+        x.globalAlpha = 1;
+        x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(i * s, j * s, s, 1); x.fillRect(i * s, j * s, 1, s);
+      }
+      noise(x, S, S, 2400, r, 0.05);
+      break;
+    }
+    case 'emulsion': {
+      // Matt emulsion: one flat colour with the faint stipple of a roller.
+      x.fillStyle = a; x.fillRect(0, 0, S, S);
+      for (let i = 0; i < 40; i++) {
+        const g = x.createRadialGradient(r() * S, r() * S, 0, r() * S, r() * S, 40 + r() * 60);
+        g.addColorStop(0, b + '40'); g.addColorStop(1, b + '00');
+        x.fillStyle = g; x.fillRect(0, 0, S, S);
+      }
+      noise(x, S, S, 3000, r, 0.018);
+      break;
+    }
+    case 'matting': {
+      // Entrance barrier matting: tight ribs across, a darker rubber border.
+      x.fillStyle = a; x.fillRect(0, 0, S, S);
+      for (let y = 0; y < S; y += 5) { x.fillStyle = b; x.fillRect(0, y, S, 2); }
+      noise(x, S, S, 1500, r, 0.06);
+      break;
+    }
+    case 'tarmac': {
+      // Tarmac: fine dark aggregate with a few lighter stones and old patches.
+      x.fillStyle = a; x.fillRect(0, 0, S, S);
+      for (let i = 0; i < 6; i++) {
+        x.fillStyle = [b, d][i % 2]; x.globalAlpha = 0.35;
+        // Drawn again a canvas away on every side, so a patch crossing an edge wraps.
+        const [px, py, pw, ph] = [r() * S, r() * S, 30 + r() * 70, 20 + r() * 50];
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) x.fillRect(px + ox, py + oy, pw, ph);
+      }
+      x.globalAlpha = 1;
+      for (let i = 0; i < 5000; i++) {
+        x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.12)';
+        x.fillRect(r() * S, r() * S, 1 + r(), 1 + r());
+      }
+      break;
+    }
+    case 'wet-tiles': {
+      // 150 mm anti-slip ceramic tiles in a wet room: a mid-grey grout grid, each tile a
+      // shade apart, with a fine grit that catches the light.
+      const n = 12, s = S / n;
+      x.fillStyle = shade(d, -0.15); x.fillRect(0, 0, S, S);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        x.fillStyle = r() < 0.7 ? a : b;
+        x.fillRect(i * s + 1.2, j * s + 1.2, s - 2.4, s - 2.4);
+      }
+      for (let i = 0; i < 2200; i++) {
+        x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)';
+        x.fillRect(r() * S, r() * S, 1, 1);
+      }
+      break;
+    }
+    case 'concrete': {
+      // Power-floated, sealed concrete: soft trowel clouds, a few hairline cracks and a
+      // saw-cut joint through the middle of every 2 m bay.
+      x.fillStyle = a; x.fillRect(0, 0, S, S);
+      for (let i = 0; i < 26; i++) {
+        const [cx, cy, rad] = [r() * S, r() * S, 30 + r() * 70];
+        const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        const tint = i % 2 ? b : d;
+        g.addColorStop(0, tint + '55'); g.addColorStop(1, tint + '00');
+        x.fillStyle = g;
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { x.save(); x.translate(ox, oy); x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); x.restore(); }
+      }
+      x.strokeStyle = 'rgba(40,40,38,0.18)'; x.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        let [px, py] = [r() * S, r() * S];
+        x.beginPath(); x.moveTo(px, py);
+        for (let k = 0; k < 5; k++) { px += (r() - 0.5) * 40; py += (r() - 0.5) * 40; x.lineTo(px, py); }
+        x.stroke();
+      }
+      x.fillStyle = shade(d, -0.2); x.fillRect(0, S / 2, S, 1.5); x.fillRect(S / 2, 0, 1.5, S);
+      noise(x, S, S, 2600, r, 0.04);
+      break;
+    }
+    case 'block-paving': {
+      // 200 × 100 mm concrete blocks in a brindle mix, laid in 90° herringbone: a horizontal
+      // block where (i + j) mod 4 is 0 and a vertical one where it's 2 tiles the plane.
+      const u = S / 20;
+      x.fillStyle = shade(a, -0.3); x.fillRect(0, 0, S, S);
+      const block = (bx: number, by: number, w: number, hgt: number) => {
+        x.fillStyle = [a, b, d][Math.floor(r() * 3)];
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) x.fillRect(bx + ox + 1, by + oy + 1, w - 2, hgt - 2);
+      };
+      for (let i = -2; i < 22; i++) for (let j = -2; j < 22; j++) {
+        const k = (((i + j) % 4) + 4) % 4;
+        if (k === 0) block(i * u, j * u, 2 * u, u);
+        else if (k === 2) block(i * u, j * u, u, 2 * u);
+      }
+      noise(x, S, S, 1800, r, 0.05);
       break;
     }
     default: {

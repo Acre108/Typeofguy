@@ -7,6 +7,9 @@ import { cabinFurniture, cabinMaterials } from './furniture/cabin';
 import { seasideFurniture, seasideMaterials } from './furniture/seaside';
 import { gardenFurniture, gardenMaterials } from './furniture/garden';
 import { studioFurniture, studioMaterials } from './furniture/studio';
+import { dutyOfficeFurniture, brakenFurniture } from './furniture/dutyOffice';
+import { officeFurniture } from './furniture/office';
+import { officeMaterials } from './furniture/officeMaterials';
 import { courtFurniture } from './furniture/court';
 import { villageFurniture } from './furniture/village';
 import { weatherFurniture } from './furniture/weather';
@@ -17,13 +20,14 @@ import { essentialsFurniture } from './furniture/essentials';
 export { PAL } from './furniture/parts';
 export const FURNITURE_LIST: FurnitureDef[] = [
   ...cabinFurniture, ...seasideFurniture, ...gardenFurniture, ...studioFurniture, ...essentialsFurniture,
+  ...dutyOfficeFurniture, ...brakenFurniture, ...officeFurniture,
   ...courtFurniture, ...villageFurniture, ...rooftopFurniture, ...treeFurniture, ...weatherFurniture,
   ...keepsakeFurniture, ...werewolfInteractionFurniture, ...windowFurniture,
 ];
 export const FURNITURE: Record<string, FurnitureDef> = Object.fromEntries(FURNITURE_LIST.map((d) => [d.id, d]));
 
 // ---------------------------------------------------------------- materials
-export const MATERIALS_LIST: MaterialDef[] = [...cabinMaterials, ...seasideMaterials, ...gardenMaterials, ...studioMaterials];
+export const MATERIALS_LIST: MaterialDef[] = [...cabinMaterials, ...seasideMaterials, ...gardenMaterials, ...studioMaterials, ...officeMaterials];
 export const MATERIALS: Record<string, MaterialDef> = Object.fromEntries(MATERIALS_LIST.map((m) => [m.id, m]));
 
 // ---------------------------------------------------------------- themes & sets
@@ -54,6 +58,7 @@ export const THEME_BY_ID: Record<ThemeId, ThemeDef> = Object.fromEntries(THEMES.
 export const FURNITURE_SECTIONS: { id: FurnitureSectionId; name: string; colour: string; set?: ThemeDef }[] = [
   ...THEMES.map((set) => ({ id: set.id, name: set.name, colour: set.colour, set })),
   { id: 'essentials', name: 'Home Essentials', colour: '#8bac9c' },
+  { id: 'office', name: 'Office & Workshop', colour: '#8f9fa6' },
   { id: 'weather', name: 'Weather', colour: '#8fb3cf' },
   { id: 'keepsakes', name: 'Keepsakes', colour: '#a68cc9' },
   { id: 'werewolf', name: 'Werewolf keepsakes', colour: '#a68cc9' },

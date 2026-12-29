@@ -47,7 +47,7 @@ export type ThemeId = 'cabin' | 'seaside' | 'garden' | 'studio';
 /** 'fixtures' are fixed pieces: windows, and the shared spaces' own (the Court's benches and lamp
  *  posts). They are never sold, listed or owned. 'weather' pieces are sold only in
  *  their `seasons`. */
-export type FurnitureSectionId = ThemeId | 'keepsakes' | 'werewolf' | 'weather' | 'essentials' | 'fixtures';
+export type FurnitureSectionId = ThemeId | 'keepsakes' | 'werewolf' | 'weather' | 'essentials' | 'office' | 'fixtures';
 /** A balcony is a home's private outdoor room: owned with the home, and visited on the
  *  home's terms (see `balconyHome` in shared/rooms.ts). */
 /** A corridor is the shared landing outside a city building's flats (shared/corridor.ts).
@@ -248,7 +248,8 @@ export type PartTexture =
   | 'enamel-bands' | 'brushed-rings' | 'paint-strokes' | 'chalk-border' | 'slat-grain'
   | 'blueprint-grid' | 'contour-lines' | 'marbled' | 'gingham'
   | 'shell-inlay' | 'rain-drops' | 'fleece' | 'crackle' | 'ripples' | 'feather' | 'ember-gloss'
-  | 'brushed-lines' | 'sunburst' | 'oak-grain' | 'stallboard' | 'street-map' | 'stars';
+  | 'brushed-lines' | 'sunburst' | 'oak-grain' | 'stallboard' | 'street-map' | 'stars'
+  | 'marker-board' | 'notices' | 'flood-map';
 
 /** One chunk of a code-built model. Units are tiles (1 tile = 1 world unit).
  *  `at` is [x, bottom-y, z] relative to the footprint centre at floor level;
@@ -340,7 +341,7 @@ export interface MaterialDef {
   id: string;
   name: string;
   surface: 'floor' | 'wall';
-  theme: ThemeId;
+  theme: ThemeId | 'office';
   price: number | null;
   source?: ItemSource;
   /** Procedural texture recipe (see client/src/render/textures.ts). */
