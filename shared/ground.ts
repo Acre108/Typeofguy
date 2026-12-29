@@ -20,6 +20,8 @@ export interface GroundDef {
   puddles: number;
   /** Do grass blades and insects live on it? */
   grows: boolean;
+  /** Extra detail on painted ground. Does not affect movement or placement. */
+  detail?: 'meadow' | 'flowers' | 'vegetables' | 'gravel' | 'earth';
   /** Drawn as animated water, with `under` ground showing beneath its rounded shore.
    *  `stones` puts stepping stones on each tile, so people can walk across. */
   water?: { under: GroundKind; stones?: boolean };
@@ -29,17 +31,17 @@ export interface GroundDef {
 
 export const GROUND: Record<GroundKind, GroundDef> = {
   g: { name: 'grass', walkable: true, puddles: 0, grows: true },
-  f: { name: 'wildflower meadow', walkable: true, puddles: 0, grows: true },
+  f: { name: 'wildflower meadow', walkable: true, puddles: 0, grows: true, detail: 'meadow' },
   c: { name: 'cobbles', walkable: true, puddles: 0.2, grows: false },
   p: { name: 'flagstones', walkable: true, puddles: 0.14, grows: false },
-  s: { name: 'gravel', walkable: true, puddles: 0.2, grows: false },
-  e: { name: 'dirt path', walkable: true, puddles: 0.4, grows: false },
+  s: { name: 'gravel', walkable: true, puddles: 0.2, grows: false, detail: 'gravel' },
+  e: { name: 'dirt path', walkable: true, puddles: 0.4, grows: false, detail: 'earth' },
   d: { name: 'decking', walkable: true, puddles: 0.12, grows: false },
   a: { name: 'sand', walkable: true, puddles: 0, grows: false },
   w: { name: 'water', walkable: false, puddles: 0, grows: false, water: { under: 'g' } },
   o: { name: 'stepping stones', walkable: true, puddles: 0, grows: false, water: { under: 'g', stones: true } },
-  b: { name: 'planting bed', walkable: false, puddles: 0, grows: false, raised: 0.03 },
-  t: { name: 'vegetable patch', walkable: false, puddles: 0, grows: false, raised: 0.05 },
+  b: { name: 'planting bed', walkable: false, puddles: 0, grows: false, raised: 0.03, detail: 'flowers' },
+  t: { name: 'vegetable patch', walkable: false, puddles: 0, grows: false, raised: 0.05, detail: 'vegetables' },
 };
 
 export const GROUND_KINDS = Object.keys(GROUND) as GroundKind[];

@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { stillFrame } from '../still';
+import type { PaintedCourt } from './paintedCourt';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { FURNITURE, MATERIALS } from '../../../shared/catalogue';
 import type { RoomBoards } from '../../../shared/boardGame';
@@ -34,7 +35,8 @@ import { buildFurniture, disposeFurniture, ghostMaterial, materialFor, setBuildi
 import { GROUND_TINT, lightBalance, lowPoly, styleKey, styleRadius, tone } from './style';
 import { edgeTexture, facadeTexture, groundTexture, materialTexture } from './textures';
 import { outdoorMaterial, WeatherView } from './weather';
-import { GROUND, groundAtTile, isGroundKind, type GroundKind } from '../../../shared/ground';
+import { GROUND, isGroundKind, type GroundKind } from '../../../shared/ground';
+import { steppingStones } from './steppingStones';
 import { dayLook, sunOffset } from './daylight';
 import { Pond } from './pond';
 import { AirDoodads } from './airDoodads';
@@ -220,7 +222,9 @@ export class World {
     return this.shape && this.layout ? { shape: this.shape, layout: this.layout, address: this.view?.address ?? null, turn: this.viewStep, zoom: this.zoomTarget } : null;
   }
 
-  constructor(private container: HTMLElement) {
+  constructor(private container: HTMLElement, private paint?: PaintedCourt, courtBelow?: PaintedCourt) {
+    this.backdrop.courtPaint = courtBelow;
+    paint?.paint(this.wallFaceMat, 'brick');
     World.current = this;
     // A stencil, so what shows through an open door draws only within its doorway (buildBeyond).
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });
@@ -367,6 +371,7 @@ export class World {
   }
 
   private buildRoom(shape: RoomShape, layout: RoomLayout) {
+    this.paint?.clearPlants();
     this.insects?.group.removeFromParent();
     this.insects?.dispose();
     this.insects = null;
@@ -441,18 +446,20 @@ export class World {
       const drawnAs = (k: GroundKind): GroundKind => GROUND[k].water?.under ?? k;
       for (const k of used) {
         if (!GROUND[k].water || this.pond) continue;
-        this.pond = new Pond(shape, groundTexture(k));
+        this.pond = new Pond(shape, groundTexture(k), this.paint?.water);
         this.roomGroup.add(this.pond.mesh);
       }
-      if ([...used].some((k) => GROUND[k].water?.stones)) this.buildSteppingStones(shape);
+      if ([...used].some((k) => GROUND[k].water?.stones)) this.roomGroup.add(steppingStones(shape));
       for (const kind of new Set([...used].map(drawnAs))) {
         const geo = this.tileRuns(shape, (x, z) => {
           const surface = shape.ground![z]?.[x];
           return !!surface && isGroundKind(surface) && drawnAs(surface) === kind;
         });
         // Ground that grows (grass, meadow) turns with the seasons.
-        const mat = outdoorMaterial(new THREE.MeshStandardMaterial({ map: groundTexture(kind), color: GROUND_TINT, roughness: 0.95 }), false, GROUND[kind].grows ? 'grass' : undefined);
-        this.groundMaterials.add(mat);
+        const mat = this.paint?.ground(kind) ?? outdoorMaterial(new THREE.MeshStandardMaterial({
+          map: groundTexture(kind), color: GROUND_TINT, roughness: 0.95,
+        }), false, GROUND[kind].grows ? 'grass' : undefined);
+        if (!this.paint) this.groundMaterials.add(mat);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.y = GROUND[kind].raised ?? 0;
         mesh.receiveShadow = true;
@@ -898,31 +905,6 @@ export class World {
     return !t || this.weather.isCovered(t[0], t[1]);
   }
 
-  /** Two flat, rounded stones on each stepping-stone tile (water marked `stones` in
-   *  shared/ground.ts), laid in a slight zigzag so a row of them reads as a crossing. They
-   *  take the outdoor wet and snow like any other low surface. */
-  private buildSteppingStones(shape: RoomShape) {
-    const geo = new THREE.CylinderGeometry(0.5, 0.54, 1, 14);
-    const mats = ['#cfc6b8', '#bdb3a4', '#d9d1c4'].map((c) => outdoorMaterial(materialFor({ c, role: 'hard' })));
-    const g = new THREE.Group();
-    for (let z = 0; z < shape.depth; z++) for (let x = 0; x < shape.width; x++) {
-      if (!groundAtTile(shape, x, z)?.water?.stones) continue;
-      for (let i = 0; i < 2; i++) {
-        // A fixed scatter per tile, so the stones are the same from every view and visit.
-        const h = Math.abs(Math.sin(x * 91.7 + z * 37.3 + i * 13.1) * 43758.5453) % 1;
-        const stone = new THREE.Mesh(geo, mats[Math.floor(h * mats.length)]);
-        const r = 0.36 + h * 0.06;
-        stone.scale.set(r, 0.07, r * (0.85 + h * 0.2));
-        stone.position.set(x + 0.3 + i * 0.42 + (h - 0.5) * 0.08, 0.035, z + 0.5 + (i ? -0.12 : 0.12) + (h - 0.5) * 0.1);
-        stone.rotation.y = h * 6;
-        stone.castShadow = true; stone.receiveShadow = true;
-        g.add(stone);
-      }
-    }
-    g.traverse((o) => { o.userData.noPick = true; });
-    this.roomGroup.add(g);
-  }
-
   /** Painted railings along open edges, each given as the hedge's box [w, d, x, z]: a
    *  post every tile, a top rail and a mid rail. Waist-high, so nobody is hidden behind it. */
   private buildRailings(sides: [number, number, number, number][]) {
@@ -1220,6 +1202,7 @@ export class World {
   setLayout(layout: RoomLayout) {
     this.layout = layout;
     this.insects?.setLayout(layout);
+    this.paint?.plant(this.roomGroup, layout.items);
     // Materials
     const ft = materialTexture(layout.floor);
     if (this.floorMat.map !== ft) { this.floorMat.map = ft; this.floorMat.needsUpdate = true; }
@@ -1253,6 +1236,7 @@ export class World {
       if (!obj || obj.userData.def !== it.def || obj.userData.finish !== it.finish || obj.userData.style !== styleKey()) {
         if (obj) disposeFurniture(obj);
         obj = buildFurniture(def, { shadows: true, contact: !it.parent, finish: it.finish });
+        this.paint?.furniture(obj, def);
         obj.userData.finish = it.finish;
         obj.userData.def = it.def;
         obj.userData.style = styleKey();
@@ -2026,6 +2010,8 @@ export class World {
     const umbrellas = this.weather.isOutdoor && umbrellaWeather(this.weather.fx);
     this.ambientPeople.update(dt, t, (x, z) => umbrellas && !this.weather.isCovered(x, z));
     this.pond?.update(dt, this.weather.fx, this.weather.ground.ice, this.weather.ground.snow);
+    this.backdrop.courtPond?.update(dt, this.weather.fx, this.weather.ground.ice, this.weather.ground.snow);
+    (this.paint ?? this.backdrop.courtPaint)?.updatePlants(this.weather.seasonWeights.winter ?? 0, this.weather.ground.snow);
     this.insects?.update(dt, day.day, this.weather.fx, this.weather.ground.snow, this.weather.seasonWeights);
     // Draw order: nearer avatars on top for overlapping bubbles is handled by DOM; nothing to sort here.
     this.projectingFrame = true;

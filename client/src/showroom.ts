@@ -15,6 +15,7 @@ import { DEFAULT_OUTFIT } from '../../shared/clothing';
 import { starSignGarments } from '../../shared/starSignClothing';
 import { starSignFurniture } from '../../shared/furniture/starSign';
 import { World } from './render/world';
+import { PaintedCourt } from './render/paintedCourt';
 import { h } from './ui/dom';
 import { homeDesign, HOUSES, PLOT_GARDENS } from '../../shared/houses';
 import { SETTLEMENT, SETTLEMENTS } from '../../shared/settlements';
@@ -72,13 +73,45 @@ function showHouse(root: HTMLElement, key: string, params: URLSearchParams) {
   // A bar for hopping between homes and turning the view, like the debug menu's list.
   const go = (house: string) => { const p = new URLSearchParams(location.search); p.set('house', house); p.delete('turn'); location.search = p.toString(); };
   const chip = (label: string, id: string) => h('button', { class: `debug-chip${id === key || (place && id === place.id) ? ' on' : ''}`, type: 'button', onclick: () => go(id) }, label);
+  const painted = params.get('painted') === '1';
+  // A balcony looks out from an address: &place=<settlement id>&building=<n>&bay=<n>.
+  const from = params.get('place') ?? PUBLIC_ADDRESS[key]?.place ?? STARTER_PLACE;
+  const bays = placeBackdrop(from).baysPerBuilding;
+  // &side=back for a flat (or its balcony) on the back of the block.
+  const side = params.get('side') === 'back' || key === HOUSES.flat.back!.shape.id ? { side: 'back' as const } : {};
+  const floor = Number.parseInt(params.get('floor') ?? '', 10);
+  const address = { place: key === HOUSES.flat.back!.shape.id ? 'marrowgate' : place?.id ?? from, building: Number.parseInt(params.get('building') ?? '0', 10) || 0, bay: (Number.parseInt(params.get('bay') ?? '1', 10) || 0) % bays, ...side, ...(floor > 0 ? { floor } : {}) };
+  const aboveCourt = key === ROOFTOP_ID || (key === BALCONY_SHAPE_ID && overlooksCourt(address));
+  const courtView = key === 'court' || aboveCourt;
+  const finished = params.get('finish') !== '0';
+  const comparison = (label: string, active: boolean, usePaint: boolean, finish = true) =>
+    h('button', { type: 'button', class: `debug-chip${active ? ' on' : ''}`, onclick: () => {
+      const query = new URLSearchParams(location.search);
+      if (usePaint) query.set('painted', '1');
+      else query.delete('painted');
+      if (finish) query.delete('finish');
+      else query.set('finish', '0');
+      location.search = query.toString();
+    } }, label);
   const street = VILLAGE_STREETS.find(street => street.id === key ||
     street.frontages.some(building => building.id === key || shape.door.target === building.id));
   const shopFloorLink = [shape.door, ...(shape.doors ?? [])].find(door => door.to === 'upstairs' || door.to === 'downstairs');
   root.append(stage,
     h('div', { class: 'card', style: { position: 'fixed', top: '14px', left: '14px', padding: '10px 14px' } },
       h('b', null, place ? `${place.home} · ${place.name}` : publicLayout ? shape.name : 'Starter flat'),
-      h('div', { class: 'muted-text' }, `${shape.name} · ${shape.width}×${shape.depth} · Q/E rotate · scroll to zoom`)),
+      h('div', { class: 'muted-text' }, `${shape.name} · ${shape.width}×${shape.depth} · Q/E rotate · scroll to zoom`),
+      courtView && h('div', {},
+        comparison('Original', !painted, false),
+        comparison('Painted surfaces', painted && !finished, true, false),
+        comparison('Finished', painted && finished, true)),
+      painted && key === 'court' && h('div', { style: { maxWidth: '340px', marginTop: '6px' } },
+        Object.entries(courtSpots).map(([spot, { label }]) => h('button', {
+          type: 'button', class: 'debug-chip', onclick: () => {
+            const query = new URLSearchParams(location.search);
+            query.set('spot', spot);
+            location.search = query.toString();
+          },
+        }, label)))),
     h('div', { class: 'card debug-switcher' },
       chip('Starter flat', 'starter'),
       chip('Courtyard', 'court'),
@@ -87,14 +120,9 @@ function showHouse(root: HTMLElement, key: string, params: URLSearchParams) {
       ...VILLAGE_STREETS.map(({ shape }) => chip(shape.name, shape.id)),
       shopFloorLink?.target && chip(shopFloorLink.to === 'upstairs' ? 'Upstairs' : 'Downstairs', shopFloorLink.target),
       ...(street ? street.frontages.map(building => chip(building.name, building.id)) : SETTLEMENTS.map((s) => chip(s.name, s.id)))));
-  const world = new World(stage);
-  // A balcony looks out from an address: &place=<settlement id>&building=<n>&bay=<n>.
-  const from = params.get('place') ?? PUBLIC_ADDRESS[key]?.place ?? STARTER_PLACE;
-  const bays = placeBackdrop(from).baysPerBuilding;
-  // &side=back for a flat (or its balcony) on the back of the block.
-  const side = params.get('side') === 'back' || key === HOUSES.flat.back!.shape.id ? { side: 'back' as const } : {};
-  const floor = Number.parseInt(params.get('floor') ?? '', 10);
-  const address = { place: key === HOUSES.flat.back!.shape.id ? 'marrowgate' : place?.id ?? from, building: Number.parseInt(params.get('building') ?? '0', 10) || 0, bay: (Number.parseInt(params.get('bay') ?? '1', 10) || 0) % bays, ...side, ...(floor > 0 ? { floor } : {}) };
+  const paint = painted && key === 'court' ? new PaintedCourt(shape, finished) : undefined;
+  const below = painted && aboveCourt ? new PaintedCourt(SHAPES.court, finished) : undefined;
+  const world = new World(stage, paint, below);
   // A corridor's doors carry made-up names.
   const labels = shape.id === CORRIDOR_SHAPE_ID ? Object.fromEntries((shape.doors ?? []).map((d, i) => [`${d.wall}:${d.u}`, `${['Ada', 'Bo', 'Cy', 'Di', 'Ed', 'Flo', 'Gus', 'Hal'][i % 8]}'s flat`])) : {};
   // The Court's wings show a few made-up neighbours' balconies, as residents might set them out.
@@ -149,11 +177,21 @@ function showHouse(root: HTMLElement, key: string, params: URLSearchParams) {
   installDebugMenu(root);
 }
 
+const courtSpots = {
+  lobby: { label: 'Lobby', target: [6, 2] },
+  cafe: { label: 'Café', target: [25, 9] },
+  meadow: { label: 'Meadow', target: [26, 17] },
+  vegetables: { label: 'Veg patch', target: [26, 24] },
+  north: { label: 'North bank', target: [14, 23] },
+  south: { label: 'South bank', target: [14, 28] },
+};
+
 function previewSpot(shape: RoomShape, layout: RoomLayout, spot: string | null, court: boolean): [number, number] {
   const door: [number, number] = [shape.door.x, shape.door.z];
   if (spot === 'door') return door;
   const target = spot === 'middle' ? [shape.width / 2 - 0.5, shape.depth / 2 - 0.5]
-    : court ? [6, 2] : [Math.floor(shape.width / 2), shape.depth - 2];
+    : court ? courtSpots[spot && Object.hasOwn(courtSpots, spot) ? spot as keyof typeof courtSpots : 'lobby'].target
+    : [Math.floor(shape.width / 2), shape.depth - 2];
   const blocked = blockedTiles(shape, layout);
   let best = door, distance = Infinity;
   for (let z = 0; z < shape.depth; z++) for (let x = 0; x < shape.width; x++) {

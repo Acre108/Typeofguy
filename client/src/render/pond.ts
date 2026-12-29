@@ -10,7 +10,7 @@ const key = ([x, z]: Point) => `${x},${z}`;
 
 /** Trace water tile boundaries, then round the outline for rendering. The tile
  * grid still determines which ground a player can walk on. */
-function shoreGeometry(shape: RoomShape) {
+export function shoreGeometry(shape: RoomShape) {
   const water = (x: number, z: number) => !!groundAtTile(shape, x, z)?.water;
   const edges = new Set<Edge>();
   const starts = new Map<string, Edge[]>();
@@ -68,6 +68,40 @@ function shoreGeometry(shape: RoomShape) {
   return geometry;
 }
 
+/** Bake distances from the rounded outline once. ShapeGeometry triangulates
+ * the shore without adding interior vertices. Only the water samples this. */
+export function shoreDistances(shape: RoomShape, geometry: THREE.ShapeGeometry) {
+  const scale = 10, radius = 1.55 * scale;
+  const width = shape.width * scale, height = shape.depth * scale;
+  const data = new Uint8Array(width * height).fill(255);
+  const points = geometry.getAttribute('position');
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i) * scale - .5, z = points.getZ(i) * scale - .5;
+    for (let v = Math.max(0, Math.ceil(z - radius)); v <= Math.min(height - 1, z + radius); v++) {
+      for (let u = Math.max(0, Math.ceil(x - radius)); u <= Math.min(width - 1, x + radius); u++) {
+        const d = Math.sqrt((u - x) ** 2 + (v - z) ** 2);
+        const j = v * width + u;
+        data[j] = Math.min(data[j], Math.round(255 * d / radius));
+      }
+    }
+  }
+  return { data, width, height };
+}
+
+const paintedWater = /* glsl */ `
+  vec2 court = vec2(p.x, -p.y);
+  float depthWash = texture2D(shoreMap, court / courtSize).r;
+  vec2 marks = texture2D(pondBrush, court * .29 + warp).rg - .5;
+  float deep = smoothstep(.01, .94, depthWash + marks.x * .23);
+  vec3 pool = mix(shallowTint, deepTint, deep);
+  // Short broken strokes of sky drift across the longer, dark green washes.
+  vec2 strokeUV = vec2(court.x * .28, court.y * 1.65) + drift + warp * 2.;
+  float sky = texture2D(pondBrush, strokeUV).r;
+  float glint = smoothstep(.59, .86, sky + .12 * crest + marks.y * .18);
+  pool = mix(pool, skyTint, .09 + glint * (.23 + .21 * deep));
+  diffuseColor.rgb = pool * (1. + .35 * marks.x + .15 * marks.y);
+`;
+
 const ripples = /* glsl */ `
 uniform float pondTime;
 uniform float pondTravel;
@@ -103,9 +137,33 @@ export class Pond {
   private readonly snow = { value: 0 };
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor(shape: RoomShape, texture: THREE.Texture) {
+  private shore?: THREE.DataTexture;
+
+  constructor(shape: RoomShape, texture: THREE.Texture, paint?: {
+    brush: THREE.Texture; shallow: THREE.Color; deep: THREE.Color; sky: THREE.Color;
+  }) {
+    const geometry = shoreGeometry(shape);
     const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.46 });
+    if (paint) {
+      const { data, width, height } = shoreDistances(shape, geometry);
+      this.shore = new THREE.DataTexture(data, width, height, THREE.RedFormat);
+      this.shore.minFilter = this.shore.magFilter = THREE.LinearFilter;
+      this.shore.needsUpdate = true;
+    }
+    material.customProgramCacheKey = () => paint ? 'painted-pond' : 'pond';
     material.onBeforeCompile = (shader) => {
+      if (paint) {
+        Object.assign(shader.uniforms, {
+          shoreMap: { value: this.shore }, pondBrush: { value: paint.brush },
+          courtSize: { value: new THREE.Vector2(shape.width, shape.depth) },
+          shallowTint: { value: paint.shallow }, deepTint: { value: paint.deep }, skyTint: { value: paint.sky },
+        });
+        shader.fragmentShader = `
+          uniform sampler2D shoreMap, pondBrush;
+          uniform vec2 courtSize;
+          uniform vec3 shallowTint, deepTint, skyTint;
+        ` + shader.fragmentShader;
+      }
       Object.assign(shader.uniforms, { pondTime: this.time, pondTravel: this.travel, pondWind: this.wind, pondRain: this.rain, pondIce: this.ice, pondSnow: this.snow });
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + ripples)
@@ -117,7 +175,7 @@ export class Pond {
           float crest = sin(dot(p, direction) * 9.3 + sin(dot(p, across) * 4.7) - pondTravel * 48.0);
           float fine = sin(dot(p, direction) * 15.2 + dot(p, across) * 2.1 - pondTime * 1.6);
           vec2 warp = direction * (crest * 0.011 + fine * 0.004) * (0.5 + pondWind);
-          diffuseColor *= texture2D(map, vMapUv - drift + warp);
+          ${paint ? paintedWater : 'diffuseColor *= texture2D(map, vMapUv - drift + warp);'}
           diffuseColor.rgb += smoothstep(0.62, 1.0, crest) * (0.008 + 0.032 * pondWind) * vec3(0.5, 0.88, 0.92);
           if (pondRain > 0.0) {
             float drops = pondDrop(p * 1.7, pondTime, 0.0) + 0.7 * pondDrop(p * 2.1 + 0.43, pondTime, 19.0);
@@ -133,7 +191,7 @@ export class Pond {
           }
         `);
     };
-    this.mesh = new THREE.Mesh(shoreGeometry(shape), material);
+    this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.name = 'pond-surface';
     this.mesh.position.y = 0.008;
     this.mesh.receiveShadow = true;
@@ -156,6 +214,7 @@ export class Pond {
   }
 
   dispose() {
+    this.shore?.dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }

@@ -36,6 +36,9 @@ import { GROUND, type GroundKind } from '../../../shared/ground';
 import type { WeatherFx } from '../../../shared/weather';
 import { facadeTexture, groundTexture } from './textures';
 import { outdoorMaterial } from './weather';
+import type { PaintedCourt } from './paintedCourt';
+import { Pond } from './pond';
+import { steppingStones } from './steppingStones';
 import { BackdropWeather } from './backdropWeather';
 import { makeGrazer, updateGrazers, type Grazer } from './grazers';
 import { GROUND_TINT, paletteTone, styleKey } from './style';
@@ -517,6 +520,8 @@ export class Backdrop {
    *  so the room draws its wall as the facade (World: depth and shadows only), not a panel of its
    *  own that could never match the brick round it. */
   facadeIsWall = false;
+  courtPaint?: PaintedCourt;
+  courtPond?: Pond;
 
   constructor() {
     this.scene.add(this.hemi, this.sun, this.sun.target, this.root, this.walkerGroup, this.peopleGroup, this.precipitation.group);
@@ -554,6 +559,10 @@ export class Backdrop {
 
   // ------------------------------------------------------------ building
   clear() {
+    this.courtPaint?.clearPlants();
+    this.courtPond?.mesh.removeFromParent();
+    this.courtPond?.dispose();
+    this.courtPond = undefined;
     this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
     this.root.clear();
     this.cuts = [];
@@ -2160,6 +2169,7 @@ export class Backdrop {
   private courtBelow(yard: THREE.Group, height: number, court?: CourtView) {
     const shape = SHAPES[COURT_ID];
     const kit = new Kit();
+    const paint = this.courtPaint;
     // The ground, a run of tiles at a time, each kind as the ground table draws it.
     (shape.ground ?? []).forEach((row, z) => {
       for (let x = 0; x < row.length;) {
@@ -2167,8 +2177,13 @@ export class Backdrop {
         let end = x + 1;
         while (end < row.length && row[end] === kind) end++;
         const g = GROUND[kind];
-        kit.box(groundMat(g?.water ? 'w' : kind), x, -0.6, z, end, g?.water ? -0.06 : g?.raised ?? 0, z + 1, { w: 2, h: 2, ox: 0, oy: 0 });
-        if (g?.water?.stones) for (let i = x; i < end; i++) kit.box(plain('#b9b2a6', 0.9), i + 0.22, -0.12, z + 0.22, i + 0.78, 0.04, z + 0.78);
+        const surface = paint?.ground(g.water?.under ?? kind) ?? groundMat(g.water ? 'w' : kind);
+        kit.box(surface, x, -0.6, z, end, !paint && g.water ? -0.06 : g.raised ?? 0, z + 1, { w: 2, h: 2, ox: 0, oy: 0, flipGroundZ: !!paint });
+        if (paint && g.water && !this.courtPond) {
+          this.courtPond = new Pond(shape, groundTexture(kind), paint.water);
+          yard.add(this.courtPond.mesh, steppingStones(shape));
+        }
+        if (!paint && g.water?.stones) for (let i = x; i < end; i++) kit.box(plain('#b9b2a6', 0.9), i + 0.22, -0.12, z + 0.22, i + 0.78, 0.04, z + 0.78);
         x = end;
       }
     });
@@ -2179,6 +2194,7 @@ export class Backdrop {
     yard.add(kit.build());
 
     const items = court?.items ?? [];
+    paint?.plant(yard, items);
     const tall: Partial<Record<CutSide, THREE.Group>> = {};
     const at = new THREE.Vector3();
     for (const it of items) {
@@ -2187,6 +2203,7 @@ export class Backdrop {
       const parent = it.parent ? items.find((p) => p.uid === it.parent) : undefined;
       const lift = parent ? FURNITURE[parent.def]?.surface ?? 0 : 0;
       const obj = buildFurniture(fd, { shadows: true });
+      paint?.furniture(obj, fd);
       const [cx, cz] = footprintCentre(fd, it.x, it.z, it.rot);
       obj.position.set(cx, lift, cz);
       obj.rotation.y = (it.rot * Math.PI) / 2;

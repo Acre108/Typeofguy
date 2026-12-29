@@ -20,6 +20,8 @@ export const VIEWS = [
   // The shared places.
   { name: 'court-0', query: 'house=court' },
   { name: 'court-2', query: 'house=court&turn=2' },
+  ...[0, 1, 2, 3].map(turn => ({ name: `painted-${turn}`, query: `house=court&painted=1&turn=${turn}` })),
+  { name: 'painted-surface', query: 'house=court&painted=1&finish=0' },
   { name: 'rooftop', query: 'house=rooftop&building=2' },
   // Dunbar's town map: a balcony and a garden filling its plot, and Willow Lane in the town.
   { name: 'dunbar-balcony', query: 'house=balcony&place=fernhollow' },
