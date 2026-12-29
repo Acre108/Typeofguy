@@ -232,7 +232,7 @@ Each house has a glazed door out to its terrace (`balconyDoor` on the shape), an
 - the street shows when you look down or out
 - there are no dark fringes against the sky
 
-AGENTS.md has a "Backdrops live in one table" section with these rules.
+[agents/backdrops.md](agents/backdrops.md) has a "Backdrops live in one table" section with these rules.
 
 All four places were checked this way, by day, at night, in rain and in snow, and on a phone-shaped screen.
 

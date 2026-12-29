@@ -35,7 +35,7 @@ What breaks the illusion today:
 
 ## 2. Principles carried over
 
-Everything in [plan-backdrops.md](plan-backdrops.md) and AGENTS.md's "Backdrops live in one table" still holds:
+Everything in [plan-backdrops.md](plan-backdrops.md) and "Backdrops live in one table" in [agents/backdrops.md](agents/backdrops.md) still holds:
 - **One table.** Each place's backdrop is a row in `BACKDROPS`, named by the shape's `backdrop`. Nothing new is hard-coded in the renderer by room id.
 - **Seen from all four sides.** Anything that could stand between the camera and the room goes in a cut group and drops when its side faces the camera; everything else stays under the sight line (`SIGHT ≈ 0.92 × d`).
 - **Fitting the room.** The building the room belongs to is written into the room's depth (`occlude`), so the room tucks in behind it instead of being pasted over it.

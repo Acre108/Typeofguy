@@ -83,4 +83,4 @@ Earlier on 4 December: milestone 2 of the place-maps plan is done. Willow Lane's
 
 ## Built without a plan
 
-Willow Lane and the Lantern House (`1365d54`) went in without a plan document. Their rules are recorded in [AGENTS.md](../AGENTS.md), which covers building locations to be seen from all four sides.
+Willow Lane and the Lantern House (`1365d54`) went in without a plan document. Their rules are recorded in [agents/locations.md](agents/locations.md), which covers building locations to be seen from all four sides.

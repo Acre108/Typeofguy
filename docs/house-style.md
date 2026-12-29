@@ -88,9 +88,9 @@ The community loves playing with ideas: Kiki & Bouba, shape rotators and wordcel
 - **Exclamation marks** only for real celebrations: a win, a set completed, a welcome.
 - **Buttons say what happens:** "Store", "Move house", "Join". A confirmation names the thing: "Delete this design?"
 - **Errors** say what happened and what to do, without apology or blame: "Quiz results couldn’t load. Try again."
-- **Numbers** come from the rules, never hand-written (AGENTS.md, minigames).
+- **Numbers** come from the rules, never hand-written ([agents/games.md](agents/games.md)).
 - **Placeholders** end with an ellipsis and suggest an action: "You can just say things…"
-- **Signs and item text** never carry information players need (AGENTS.md rule 4: signs are seen from one side).
+- **Signs and item text** never carry information players need ([agents/locations.md](agents/locations.md) rule 4: signs are seen from one side).
 
 ## Before and after
 
