@@ -17,7 +17,7 @@ import { sfx } from '../audio';
 import { net } from '../net';
 import { state } from '../state';
 import { toast } from './dom';
-import { openMap } from './hud';
+import { openMap } from './openMap';
 import { openWhereTo } from './whereTo';
 
 const REVEAL_MS = 1100;
