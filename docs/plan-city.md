@@ -1,6 +1,6 @@
 # Making the city a city
 
-Status: stage 1, the layout, is built (29 December 2026). Nothing looks different yet. The open questions are settled (§8).
+Status: stages 1 and 2 are built (29 December 2026): the layout, and the city's drawing code in its own file. Nothing looks different yet. The open questions are settled (§8).
 
 Pebble Court and Port Schelling share one map (`shared/blockMap.ts`), and every new player starts on it. This plan gives its blocks different shapes, brings Quay Market onto the quay, and makes the view from a balcony cheaper to draw. Nobody's home moves.
 
@@ -75,12 +75,12 @@ Do this before adding anything, so there's room for it.
 
 ## 5. Order of work
 
-Each stage can be merged and played on its own. Stage 1 can start now. The rest change `client/src/render/backdrop.ts`, so they wait until the painted Court work there is finished.
+Each stage can be merged and played on its own. The city is drawn in `client/src/render/cityBlock.ts`, with materials and the cutaway shared with the towns in `backdropKit.ts`. What's in the Court is still drawn by `backdrop.ts`, for the painted Court.
 
 | Stage | What gets built | Done when |
 | --- | --- | --- |
 | 1. The layout (built) | `BLOCK_KINDS`, the harbour front's places and a record of where every flat's balcony stands. In `shared/blockMap.ts` and its tests; nothing looks different yet | The tests in §6 pass, and fail when broken on purpose |
-| 2. Its own file | The city's drawing code moves out of `backdrop.ts`, sharing one copy of the cutaway code with Dunbar's | The approved pictures haven't changed |
+| 2. Its own file (built) | The city's drawing code moves out of `backdrop.ts`, sharing one copy of the cutaway code with Dunbar's | Every mesh, material and cut is the same as before, in 28 scenes |
 | 3. A cheaper view | §4.4 | The counts in §1 are taken again and beat today's by enough to pay for stages 4 and 5 |
 | 4. Fronts and roofs | Windows, rooflines and corners (§4.1, §4.2) | Two blocks side by side are easy to tell apart from any balcony |
 | 5. Courtyards | The four yards (§4.1) | A back flat in each kind of block has been looked at from all four sides |

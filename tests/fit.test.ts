@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Box3, Mesh, type Object3D } from 'three';
 import { doorModel, WALL_T, type DoorStyle } from '../client/src/render/world';
-import { BLOCK_FACE, cutDrops, cutSide, FACE_PLATE, type RoomEdges } from '../client/src/render/backdrop';
+import { BLOCK_FACE, cutDrops, cutSide, FACE_PLATE, type RoomEdges } from '../client/src/render/backdropKit';
 import { cameraDirection } from '../shared/camera';
 import { DOOR_ROWS, WALL_ROW_HEIGHT } from '../shared/rooms';
 
