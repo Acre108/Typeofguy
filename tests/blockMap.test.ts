@@ -2,13 +2,15 @@
 // flat's balcony, the Court and the Roof Terrace are spots on it.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { addressAt, COURT_WINGS, floorsIn, overlooksCourt, STARTER_PLACE, STOREY_HEIGHT, type Address } from '../shared/backdrops';
-import { balconyAt, block, BLOCK_BAYS, mapBuilding, onBlockMap, PORT_BLOCKS, PORT_PLACE, portIndex, BLOCK_STREETS, BLOCK_STOREYS, blocksBetween, courtBox, courtSpot, onMap, roomBox, rooftopSpot, sharedSpot, STEP, upperBox, wingOf, YARD, type BlockBox } from '../shared/blockMap';
+import { balconyAt, block, BLOCK_BAYS, BLOCK_KINDS, blockKind, HARBOUR_FRONT, quayMarketSpot, spotBox, mapBuilding, onBlockMap, PORT_BLOCKS, PORT_PLACE, portIndex, BLOCK_STREETS, BLOCK_STOREYS, blocksBetween, courtBox, courtSpot, onMap, roomBox, rooftopSpot, sharedSpot, STEP, upperBox, wingOf, YARD, type BlockBox } from '../shared/blockMap';
 import { balconyShape } from '../shared/balcony';
 import { COURT_ID, PUBLIC_ADDRESS, SHAPES } from '../shared/rooms';
 import { rooftopShape } from '../shared/rooftop';
 import { SETTLEMENT } from '../shared/settlements';
+import { VILLAGE_STREETS } from '../shared/village';
 
 const BLOCKS = 6;
 const overlaps = (a: BlockBox, b: BlockBox) => a.x0 < b.x1 - 1e-9 && b.x0 < a.x1 - 1e-9 && a.z0 < b.z1 - 1e-9 && b.z0 < a.z1 - 1e-9;
@@ -48,6 +50,55 @@ test('the block map is laid out the same way every time, in two rows either side
   assert.equal(block(2).column, block(0).column + 1, 'block 2 is next to the Court along the quay');
   assert.deepEqual(blocksBetween(-10, 10).map((b) => b.index).sort(), [0, 1], 'blocksBetween finds the blocks round a spot, in both rows');
   assert.ok(blocksBetween(-300, 300).length >= 10);
+});
+
+// Each balcony, by address: [building, bay, side, floor, x, z, turn, y].
+type BalconyRecord = [number, number, 'street' | 'back', number, number, number, number, number];
+const RECORDED: Record<string, BalconyRecord[]> = JSON.parse(readFileSync(new URL('./fixtures/city-balconies.json', import.meta.url), 'utf8'));
+
+test('nobody in the city is moved: every flat’s balcony is where it was first built', () => {
+  // People live at these addresses, and look out on what's round them. If this fails, change the
+  // map so the balconies stay put; don't record them again.
+  assert.ok(RECORDED[PORT_PLACE].length >= SETTLEMENT[PORT_PLACE].max, 'every flat Port Schelling can hold is recorded');
+  assert.equal(RECORDED[STARTER_PLACE].length, addresses().length, 'and Pebble Court’s first blocks');
+  for (const [place, flats] of Object.entries(RECORDED)) for (const [building, bay, side, floor, x, z, turn, y] of flats) {
+    assert.deepEqual(balconyAt({ place, building, bay, side, floor }), { x, z, turn, y }, `${place} ${building}/${bay}/${side}/${floor} has moved`);
+  }
+});
+
+test('no block is the same kind as one next to it, and every kind turns up where people live', () => {
+  assert.equal(blockKind(0), 'court');
+  const lived = new Set<string>();
+  for (let k = -60; k <= 60; k++) {
+    const kind = blockKind(k), { row, column } = block(k);
+    for (const b of blocksBetween(block(k).wings[0].x0 - 40, block(k).wings[0].x1 + 40)) {
+      if (b.index !== k) assert.notEqual(kind, blockKind(b.index), `block ${b.index} is next to block ${k} (${row} row, column ${column})`);
+    }
+    if (k !== 0) assert.notEqual(kind, 'court', 'there’s only one Court');
+    if (block(k).homes && k < BLOCKS) lived.add(kind);
+  }
+  assert.deepEqual([...lived].sort(), Object.keys(BLOCK_KINDS).sort(), 'every kind turns up where people live');
+});
+
+test('the harbour front stands clear of the blocks, the quay and everyone’s view', () => {
+  const { wharf, market, hall, pier, ferry } = HARBOUR_FRONT, parts = { wharf, market, hall, pier, ferry };
+  for (const [name, box] of Object.entries(parts)) {
+    assert.ok(box.x1 > box.x0 && box.z1 > box.z0, `${name} has a size`);
+    assert.ok(box.z0 >= BLOCK_STREETS.quay.z1, `${name} leaves the quay clear`);
+  }
+  assert.ok(inside(market, wharf) && inside(hall, wharf), 'the market and the hall stand on the wharf');
+  assert.ok(!overlaps(market, hall) && !overlaps(pier, ferry) && !overlaps(ferry, wharf), 'and nothing stands in anything else');
+  assert.ok(pier.z0 === wharf.z1 && pier.x0 >= hall.x1 && pier.x1 <= market.x0, 'the pier runs out from the wharf between them');
+  // Straight out from every balcony, as far as the harbour front reaches.
+  const flats = [...addresses(), ...Array.from({ length: SETTLEMENT[PORT_PLACE].max }, (_, i) => addressAt(PORT_PLACE, i))];
+  for (const a of flats) {
+    const view = spotBox(balconyAt(a)!, 0, 0, balconyShape.width, a.side === 'back' ? YARD : 80);
+    for (const [name, box] of Object.entries(parts)) assert.ok(!overlaps(view, box), `${JSON.stringify(a)} looks out on the ${name}`);
+  }
+  // The market is its room, with somewhere to go from the way out at each end.
+  const { shape } = VILLAGE_STREETS.find((s) => s.id === 'quay-market')!;
+  assert.deepEqual(roomBox(quayMarketSpot(), shape.width, shape.depth), market);
+  assert.ok(market.x0 - hall.x1 >= 3 && wharf.x1 - market.x1 >= 3, 'as wide as its ways out');
 });
 
 test('what a street flat looks onto depends on its wing and row: the tram street, the quay, the inland street or a side street', () => {

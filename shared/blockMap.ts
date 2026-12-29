@@ -43,6 +43,7 @@ import { BAY_START, BAY_WIDTH, floorOf, STARTER_PLACE, STOREY_HEIGHT, type Addre
 import { SETTLEMENT } from './settlements';
 import { COURT_ID, SHAPES } from './rooms';
 import { rooftopShape } from './rooftop';
+import { VILLAGE_STREETS } from './village';
 
 /** Bays along each wing's yard face, and how wide each is. Four bays of eight make the yard. */
 export const BLOCK_BAYS = 4;
@@ -190,6 +191,46 @@ export function blocksBetween(x0: number, x1: number): Block[] {
   return out;
 }
 
+// ---------------------------------------------------------------- what kind of block it is
+
+export type BlockKind = 'court' | 'merchants' | 'warehouse' | 'garden' | 'terrace';
+
+/** Every kind of block in the city, and how it's dressed (docs/plan-city.md §4.1). Not drawn yet:
+ *  the renderer takes these up in the plan's stages 4 and 5. Whatever a kind says, floors 1 to 4
+ *  and their balconies are the same in every block, so nobody's home changes with it.
+ *  - `roof`: what stands on its wings, above the flats. A south wing that carries a roof terrace
+ *    stays flat;
+ *  - `corner`: how its street corners are finished;
+ *  - `courtyard`: what fills its yard;
+ *  - `roofTerrace`: whether its south wing carries one (roofTerraceAt);
+ *  - `tints`: its buildings' brick, or null for the place's own. */
+export const BLOCK_KINDS: Record<BlockKind, {
+  name: string;
+  roof: 'flat' | 'mansard' | 'sawtooth' | 'planted' | 'pitched';
+  corner: 'plain' | 'turret' | 'hoist' | 'ivy' | 'gable';
+  courtyard: 'court' | 'fountain' | 'cobbles' | 'allotments' | 'playground';
+  roofTerrace: boolean;
+  tints: readonly string[] | null;
+}> = {
+  court: { name: 'the Court', roof: 'flat', corner: 'plain', courtyard: 'court', roofTerrace: true, tints: null },
+  merchants: { name: 'merchants’ block', roof: 'mansard', corner: 'turret', courtyard: 'fountain', roofTerrace: false, tints: ['#e6d3b1', '#eee0c8', '#d9bf9a'] },
+  warehouse: { name: 'warehouse block', roof: 'sawtooth', corner: 'hoist', courtyard: 'cobbles', roofTerrace: true, tints: ['#a65f4a', '#94513f', '#b57059'] },
+  garden: { name: 'garden block', roof: 'planted', corner: 'ivy', courtyard: 'allotments', roofTerrace: true, tints: ['#d8b48c', '#c9a07c', '#e2c6a0'] },
+  terrace: { name: 'terrace block', roof: 'pitched', corner: 'gable', courtyard: 'playground', roofTerrace: false, tints: ['#c98570', '#d99c84', '#bb7663'] },
+};
+
+/** The kinds in turn along the quay from the Court's column, whose own block is the Court. The
+ *  inland row is two steps on. So any square of four blocks has one of each kind, and a kind comes
+ *  round again along a row only four blocks on, further than anyone sees. */
+const KIND_ORDER: readonly BlockKind[] = ['terrace', 'garden', 'merchants', 'warehouse'];
+
+/** What kind of block `k` is: by its number, so the same for everyone, however far the city goes. */
+export function blockKind(k: number): BlockKind {
+  if (k === 0) return 'court';
+  const { row, column } = block(k), n = KIND_ORDER.length;
+  return KIND_ORDER[(((column + (row === 'inland' ? 2 : 0)) % n) + n) % n];
+}
+
 /** Bay `bay`'s stretch of a face, as [start, end] along the face's own direction (ALONG). The
  *  yard face runs along its yard; the street face is the same stretch, straight across the wing,
  *  so a street flat and the back flat across the corridor from it share a bay. */
@@ -267,6 +308,34 @@ export function roofTerraceAt(k: number): BlockSpot {
 /** The Roof Terrace: block 0's roof terrace, on its south wing (building 2, over the quay),
  *  facing the harbour. */
 export const rooftopSpot = (): BlockSpot => roofTerraceAt(0);
+
+// ---------------------------------------------------------------- the harbour front
+
+const QUAY_MARKET = VILLAGE_STREETS.find((s) => s.id === 'quay-market')!.shape;
+/** Clear wharf at the market's east end, from its way out to the quay. */
+const LANDING = 3;
+
+/** The harbour front (docs/plan-city.md §4.3), in front of the only stretch of quay by the Court
+ *  that no balcony looks out over: the blank west end of the Court's south wing, the side street,
+ *  and the blank east end of the next block's. A wharf runs along it, built out from the quay,
+ *  with Quay Market at its east end and the market hall at its west. The ferry pier runs out into
+ *  the harbour between them, in line with the side street, with the ferry on its far side from
+ *  the market. Not drawn yet: that's the plan's stage 6. */
+export const HARBOUR_FRONT = (() => {
+  const court = block(0), west = block(-2);
+  const z0 = BLOCK_STREETS.quay.z1, z1 = z0 + QUAY_MARKET.depth;
+  const wharf: BlockBox = { x0: west.yard.x1, x1: court.yard.x0, z0, z1 };
+  const market: BlockBox = { x0: wharf.x1 - LANDING - QUAY_MARKET.width, x1: wharf.x1 - LANDING, z0, z1 };
+  const hall: BlockBox = { x0: wharf.x0 + 1, x1: west.wings[2].x1 - 1, z0: z0 + 1, z1: z1 - 1 };
+  const middle = (west.wings[2].x1 + court.wings[2].x0) / 2;
+  const pier: BlockBox = { x0: middle - 2.5, x1: middle + 2.5, z0: z1, z1: z1 + 30 };
+  const ferry: BlockBox = { x0: pier.x0 - 7, x1: pier.x0 - 0.5, z0: pier.z0 + 5, z1: pier.z1 - 2 };
+  return { wharf, market, hall, pier, ferry };
+})();
+
+/** Where Quay Market will stand on the map: level with the quay, facing the harbour. It isn't in
+ *  sharedSpot until the harbour front is drawn, so for now the room keeps its own backdrop. */
+export const quayMarketSpot = (): BlockSpot => ({ x: HARBOUR_FRONT.market.x0, z: HARBOUR_FRONT.market.z0, turn: 0, y: 0 });
 
 /** The spot of a shared room in the block, by its id. */
 export function sharedSpot(id: string): BlockSpot | null {

@@ -1,6 +1,6 @@
 # Making the city a city
 
-Status: the open questions were settled on 29 December 2026 (§8). Nothing here is built yet.
+Status: stage 1, the layout, is built (29 December 2026). Nothing looks different yet. The open questions are settled (§8).
 
 Pebble Court and Port Schelling share one map (`shared/blockMap.ts`), and every new player starts on it. This plan gives its blocks different shapes, brings Quay Market onto the quay, and makes the view from a balcony cheaper to draw. Nobody's home moves.
 
@@ -37,7 +37,7 @@ You step out onto your first balcony. Across the tram street the roofs go up and
 
 ### 4.1 Blocks with characters
 
-A table of block kinds, `BLOCK_KINDS`, as `GREENS` and `OUTSKIRTS` are for Dunbar. Each row sets a roofline, a corner, a courtyard and a set of brick colours. A block's kind comes from its number, so it's the same for everyone, and is never the same as the block beside it or across the tram street.
+A table of block kinds, `BLOCK_KINDS`, as `GREENS` and `OUTSKIRTS` are for Dunbar. Each row sets a roofline, a corner, a courtyard and a set of brick colours. A block's kind comes from its number, so it's the same for everyone, and is never the same as any block next to it (`blockKind`). Any square of four blocks has one of each.
 
 | Kind | Roofline | Corners | Courtyard |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ Each stage can be merged and played on its own. Stage 1 can start now. The rest 
 
 | Stage | What gets built | Done when |
 | --- | --- | --- |
-| 1. The layout | `BLOCK_KINDS`, the harbour front's places and a record of where every flat's balcony stands. In `shared/blockMap.ts` and its tests; nothing looks different yet | The tests in §6 pass, and fail when broken on purpose |
+| 1. The layout (built) | `BLOCK_KINDS`, the harbour front's places and a record of where every flat's balcony stands. In `shared/blockMap.ts` and its tests; nothing looks different yet | The tests in §6 pass, and fail when broken on purpose |
 | 2. Its own file | The city's drawing code moves out of `backdrop.ts`, sharing one copy of the cutaway code with Dunbar's | The approved pictures haven't changed |
 | 3. A cheaper view | §4.4 | The counts in §1 are taken again and beat today's by enough to pay for stages 4 and 5 |
 | 4. Fronts and roofs | Windows, rooflines and corners (§4.1, §4.2) | Two blocks side by side are easy to tell apart from any balcony |
