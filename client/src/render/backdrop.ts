@@ -945,11 +945,12 @@ export class Backdrop {
           break;
         }
         case 'bandstand': { // an eight-sided stand: a stone plinth, posts, and a green roof
-          const r = (t.x1 - t.x0) / 2;
+          // The plinth and deck are low enough to stay when the posts and roof drop.
+          const r = (t.x1 - t.x0) / 2, base = piece(t.x0, t.z0, t.x1, t.z1, 0.56);
           const plinth = new THREE.CylinderGeometry(r, r, 0.5, 8); plinth.translate(cx, 0.25, cz);
-          k.add(plain('#d8cfbf', 0.9), plinth);
+          base.add(plain('#d8cfbf', 0.9), plinth);
           const deck = new THREE.CylinderGeometry(r - 0.1, r - 0.1, 0.06, 8); deck.translate(cx, 0.53, cz);
-          k.add(timber, deck);
+          base.add(timber, deck);
           for (let i = 0; i < 8; i++) {
             const a = (i / 8) * Math.PI * 2 + Math.PI / 8, px = cx + Math.cos(a) * (r - 0.35), pz = cz + Math.sin(a) * (r - 0.35);
             k.box(plain('#e9e1d2', 0.6), px - 0.06, 0.5, pz - 0.06, px + 0.06, 3.0, pz + 0.06);

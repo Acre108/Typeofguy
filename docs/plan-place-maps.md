@@ -129,7 +129,7 @@ The green across from Willow Lane was a big empty lawn holding two stalls, a bir
 
 | Kind | Where in Dunbar | Paths | Things | Trees |
 | --- | --- | --- | --- | --- |
-| Village green | across from Willow Lane | two gravel paths crossing in the middle | a bandstand or a war memorial where they meet, benches facing the long path with a bin by each pair, four flower beds round the middle | oaks, limes and birches round the edge |
+| Village green | across from Willow Lane | two gravel paths crossing in the middle | a bandstand or a war memorial where they meet (a plan can choose with `centre`: Dunbar has the bandstand it’s known for), benches facing the long path with a bin by each pair, four flower beds round the middle | oaks, limes and birches round the edge |
 | Pocket park | grass left at the end of a run, or before a bigger building (any gap at least `POCKET_MIN` wide), from the pavement to the lane | a flagstone path through, if it's wide enough | a flower bed, and a bench and bin beside the path where there's room | cherries, birches and apples on alternate sides, none beside the houses' walls |
 | Allotments | behind Willow Lane's shops | a dirt spine down the long way | a row of plots, each a pair of beds with a shed, water butt or compost bin at its far end; a compost corner and a shed on the other side | apples and cherries along the other side |
 

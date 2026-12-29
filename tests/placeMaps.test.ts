@@ -2,6 +2,7 @@
 // home's balcony and garden a spot on it.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { addressAt, addressIndex, sameAddress } from '../shared/backdrops';
 import { COUNTRY_RINGS, gardenTree, GRAZERS, GREENS, HOUSE_SIZES, houseAt, MAP_TREES, MAPPED_PLACES, OUTSKIRTS, placeMap, plotDepth, spotFor, treeHeight, YARD_INSET, type GreenKind, type HouseSize, type MapPlot, type MapTree, type OutskirtKind, type TreeKind } from '../shared/placeMaps';
@@ -69,6 +70,25 @@ for (const { place, name } of MAPS) test(`${name} has a house for every address,
   const ground = [...map.bands, { use: 'the high street', x0: map.street!.x, x1: map.street!.x + high.shape.width, z0: map.street!.z, z1: map.street!.z + high.shape.depth }];
   for (const g of ground) for (const p of boxes) assert.ok(apart(p, g), `a plot stands on ${g.use}`);
   assert.deepEqual(placeMap(place), map, 'the same map every time');
+});
+
+// Each home's plot, by address: [x0, front, facing, size].
+type HomeRecord = [number, number, number, HouseSize];
+const RECORDED: Record<string, HomeRecord[]> = JSON.parse(readFileSync(new URL('./fixtures/mapped-homes.json', import.meta.url), 'utf8'));
+
+for (const { place, name } of MAPS) test(`nobody in ${name} is moved house: every home stands where it was first built, the same size`, () => {
+  // People live at these addresses. A change to the generator that shifts or resizes a home gives
+  // its resident another house, and a smaller garden sends what no longer fits back to their
+  // inventory. If this fails, change the generator so the homes stay put; don't record them again.
+  const homes = RECORDED[place], map = placeMap(place)!;
+  assert.ok(homes, `${name}'s homes are recorded in tests/fixtures/mapped-homes.json when it's first mapped`);
+  assert.ok(homes.length >= SETTLEMENT[place].max, 'every address it can hold is recorded');
+  homes.forEach(([x0, front, facing, size], i) => {
+    const h = map.houses[i];
+    assert.ok(h, `home ${i} is still there`);
+    assert.ok(Math.abs(h.x0 - x0) < 1e-6 && Math.abs(h.front - front) < 1e-6 && h.facing === facing, `home ${i} has moved`);
+    assert.equal(h.size, size, `home ${i} has changed size`);
+  });
 });
 
 test('Dunbar is town-shaped: the high street at its heart, shops off it, and its bigger buildings', () => {
@@ -213,6 +233,14 @@ for (const { place, name } of MAPS) test(`every green space in ${name} is dresse
   }
   // Pocket parks fill grass left over between plots, and never stand on one.
   for (const g of map.greens.filter((g) => g.kind === 'pocket-park')) for (const p of map.plots) assert.ok(apart(g, box(p)), 'a pocket park stands on a plot');
+});
+
+test('Dunbar has the bandstand it’s known for, in the middle of its green', () => {
+  assert.match(SETTLEMENT[DUNBAR].knownFor, /bandstand/i);
+  const green = placeMap(DUNBAR)!.greens.find((g) => g.kind === 'village-green')!;
+  const stands = green.things.filter((t) => t.kind === 'bandstand');
+  assert.equal(stands.length, 1, 'one bandstand');
+  assert.ok(Math.abs((stands[0].x0 + stands[0].x1) / 2 - (green.x0 + green.x1) / 2) < 1e-6);
 });
 
 test('Dunbar has every kind of green space, and the odd pocket park round town', () => {

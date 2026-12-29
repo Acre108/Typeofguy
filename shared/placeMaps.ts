@@ -127,6 +127,9 @@ export const GREENS: Record<GreenKind, { name: string; paths: 'cross' | 'across'
   allotments: { name: 'allotments', paths: 'spine', ground: 'e', trees: ['apple', 'cherry'], treeStep: 6 },
 };
 
+/** What stands in the middle of a village green, where its paths cross. */
+export type GreenCentre = 'bandstand' | 'memorial';
+
 export interface MapGreen {
   kind: GreenKind;
   x0: number; x1: number; z0: number; z1: number;
@@ -228,7 +231,7 @@ interface TownPlan {
   faces: Face[];
   streets: PlanStreet[];
   cuts: { x0: number; z0: number; z1: number }[];
-  greens: (MapRect & { green: GreenKind; entrance?: { x: number; width: number } })[];
+  greens: (MapRect & { green: GreenKind; entrance?: { x: number; width: number }; centre?: GreenCentre })[];
   landmarkTrees?: MapTree[];
 }
 
@@ -292,10 +295,11 @@ function dunbar(HIGH_STREET: HighStreet): TownPlan {
     ...rows.second.cuts.flatMap((x0) => [{ x0, z0: n3 - TERRACE_DEPTH, z1: n2 + TERRACE_DEPTH }, { x0, z0: s2 - TERRACE_DEPTH, z1: s3 + TERRACE_DEPTH }]),
     ...rows.edge.cuts.flatMap((x0) => [{ x0, z0: n4 - DEEPEST - GARDEN, z1: n4 + TERRACE_DEPTH }, { x0, z0: s4 - TERRACE_DEPTH, z1: s4 + DEEPEST + GARDEN }]),
   ];
-  // Behind Willow Lane's shops, the allotments; across the main street from it, the green.
+  // Behind Willow Lane's shops, the allotments; across the main street from it, the green, with
+  // the bandstand the town is known for (shared/settlements.ts).
   const greens: TownPlan['greens'] = [
     { kind: 'g', use: 'green', green: 'allotments', x0: 0, x1: W, z0: mainNorth - SHOP_DEPTH - SHOP_YARD, z1: 0 },
-    { kind: 'g', use: 'green', green: 'village-green', entrance: WILLOW_GREEN_PATH, x0: 0, x1: W, z0: HIGH_STREET.depth, z1: mainSouth + SHOP_DEPTH + SHOP_YARD },
+    { kind: 'g', use: 'green', green: 'village-green', entrance: WILLOW_GREEN_PATH, centre: 'bandstand', x0: 0, x1: W, z0: HIGH_STREET.depth, z1: mainSouth + SHOP_DEPTH + SHOP_YARD },
   ];
   const landmarkTrees: MapTree[] = [
     { kind: 'oak', x: rows.main.cuts[1] + 1, z: n1 - TERRACE_DEPTH + 3, size: 1 },
@@ -336,7 +340,7 @@ const GARDEN_TREE_SHARE = 0.34;
 /** Lays out a green space by its kind's rules (GREENS), by seed. Nothing tall stands in
  *  `noTrees`, a band of z (a pocket park's stretch beside the houses, where a crown would hang
  *  over their walls). */
-function dressGreen(place: string, seed: number, g: { x0: number; x1: number; z0: number; z1: number; entrance?: { x: number; width: number } }, kind: GreenKind, noTrees?: [number, number]): MapGreen {
+function dressGreen(place: string, seed: number, g: { x0: number; x1: number; z0: number; z1: number; entrance?: { x: number; width: number }; centre?: GreenCentre }, kind: GreenKind, noTrees?: [number, number]): MapGreen {
   const def = GREENS[kind];
   const r = (salt: number) => pick(place, seed, salt);
   const w = g.x1 - g.x0, d = g.z1 - g.z0, cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2;
@@ -364,7 +368,8 @@ function dressGreen(place: string, seed: number, g: { x0: number; x1: number; z0
     const halfWidth = (g.entrance?.width ?? P) / 2;
     path(g.x0, cz - P / 2, g.x1, cz + P / 2);
     path(entrance - halfWidth, g.z0, entrance + halfWidth, g.z1);
-    if (r(1) < 0.55) thing('bandstand', cx - 2.5, cz - 2.5, cx + 2.5, cz + 2.5);
+    const centre: GreenCentre = g.centre ?? (r(1) < 0.55 ? 'bandstand' : 'memorial');
+    if (centre === 'bandstand') thing('bandstand', cx - 2.5, cz - 2.5, cx + 2.5, cz + 2.5);
     else thing('memorial', cx - 1.2, cz - 1.2, cx + 1.2, cz + 1.2);
     for (const bx of [g.x0 + w * 0.25, g.x0 + w * 0.75]) {
       thing('bench', bx - 1, cz - P / 2 - 1.2, bx + 1, cz - P / 2 - 0.2, 0);
@@ -939,7 +944,7 @@ export function placeMap(place: string): PlaceMap | null {
   }
   // The ground: the streets with their pavements, the side streets, each block's back lane, and
   // the yards behind the high street and the green across from it.
-  const bands: MapRect[] = plan.greens.map(({ green: _, entrance: _entrance, ...rect }) => rect);
+  const bands: MapRect[] = plan.greens.map(({ green: _, entrance: _entrance, centre: _centre, ...rect }) => rect);
   const greens = plan.greens.map((g, i) => dressGreen(place, 5000 + i * 97, g, g.green));
   // Pocket parks: from the pavement to the lane, with no tree beside the houses' walls.
   for (const gap of gaps) {
