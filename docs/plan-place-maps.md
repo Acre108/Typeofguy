@@ -326,6 +326,8 @@ Quokka Farm (12), Ribbonfarm (8) and Metis (10): farmhouses, each in its own far
 
 ## 11. Pebble Court's block (milestone 3)
 
+What comes next for the city is in [plan-city.md](plan-city.md).
+
 ### 11.1 The problem
 
 Everyone starts in a flat in Pebble Court's block, so its views are the ones most players see first. Three builders in `render/backdrop.ts` draw that block, and each makes up its own:
